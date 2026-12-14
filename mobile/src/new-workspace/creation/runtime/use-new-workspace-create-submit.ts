@@ -75,6 +75,7 @@ export function useNewWorkspaceCreateSubmit(args: {
   trustedOrcaHooks: PersistedTrustedOrcaHooks
   setTrustedOrcaHooks: (trust: PersistedTrustedOrcaHooks) => void
   getWorktreeCreateCutoverSupport: () => Promise<WorktreeCreateIdempotencySupport | false>
+  chatOnly?: Set<string>
   getAgentLaunchSupport: () => Promise<AgentLaunchSupport | false>
   getBranchIntentSupport: (intent: 'open-existing-v2' | 'create-new') => Promise<boolean>
   transitionDrawer: (view: Exclude<NewWorktreeDrawerView, 'transition'>) => void
@@ -221,37 +222,36 @@ export function useNewWorkspaceCreateSubmit(args: {
       const createdWithAgentId =
         args.selectedAgent.id !== '__blank__' ? args.selectedAgent.id : undefined
       const trimmedNote = args.note.trim() || undefined
+      const common = {
+        client,
+        setupDecision,
+        approvedSetupHash: setupApproval?.approvedSetupHash,
+        worktreeCreateIdempotency: args.getWorktreeCreateCutoverSupport(),
+        chatOnly: createdWithAgentId && args.chatOnly?.has(createdWithAgentId),
+        agentLaunchSupported: args.getAgentLaunchSupport(),
+        parent: folder?.parent
+      }
       const result = selection
         ? await createWorkspaceFromComposerSource({
-            client,
+            ...common,
             hostId: args.hostId,
             selection,
             targetRepoId: selectedRepo.id,
-            setupDecision,
-            approvedSetupHash: setupApproval?.approvedSetupHash,
             agent: { choice: normalizeWorkspaceAgent(args.selectedAgent.id) ?? 'blank' },
             workspaceName: trimmedName || undefined,
             note: trimmedNote,
             nameIsAutoManaged: args.composer.isNameAutoManaged,
-            worktreeCreateIdempotency: args.getWorktreeCreateCutoverSupport(),
-            agentLaunchSupported: args.getAgentLaunchSupport(),
             branchIntentSupported: args.getBranchIntentSupport(
               selection.kind === 'branch' && selection.reuse ? 'open-existing-v2' : 'create-new'
-            ),
-            parent: folder?.parent
+            )
           })
         : await createBlankWorkspace({
-            client,
+            ...common,
             repoId: selectedRepo.id,
             baseName,
             nameWasGenerated: !trimmedName,
             createdWithAgentId,
-            comment: trimmedNote,
-            setupDecision,
-            approvedSetupHash: setupApproval?.approvedSetupHash,
-            worktreeCreateIdempotency: args.getWorktreeCreateCutoverSupport(),
-            agentLaunchSupported: args.getAgentLaunchSupport(),
-            parent: folder?.parent
+            comment: trimmedNote
           })
       if ('error' in result) {
         // Refused on a resend after a lost reply: the first send may have created it.

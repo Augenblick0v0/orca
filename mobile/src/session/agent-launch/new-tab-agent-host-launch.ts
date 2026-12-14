@@ -4,14 +4,11 @@ import type { TuiAgent } from '../../../../src/shared/agent-launch/catalog/tui-a
 import { AGENT_LAUNCH_PLACEMENT_RUNTIME_CAPABILITY } from '../../../../src/shared/agent-launch/contracts/agent-launch-runtime-capability'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { triggerError } from '../../platform/haptics/haptics'
-import {
-  AGENT_LAUNCH_UPDATE_REQUIRED_MESSAGE,
-  launchAgentInExistingWorkspace
-} from './mobile-existing-agent-launch'
+import { launchAgentInExistingWorkspace } from './mobile-existing-agent-launch'
 import { reserveMobileAgentLaunch } from './mobile-agent-launch-reservation'
 import { randomV4Uuid } from '../../platform/random-v4-uuid'
 import { agentPromptNotSentMessage } from './mobile-prompted-agent-launch'
-import { readAgentLaunchNotice } from './agent-launch-request'
+import { AGENT_LAUNCH_UPDATE_REQUIRED_MESSAGE, readAgentLaunchNotice } from './agent-launch-request'
 import { translate } from '../../i18n/mobile-i18n'
 import {
   isLaunchedSurfaceListed,

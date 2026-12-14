@@ -15,8 +15,7 @@ export const automationSchema = z.looseObject({
   id: z.string().min(1),
   name: z.string(),
   prompt: z.string(),
-  // Open so a newer host's agent or surface keeps its row: the phone never writes the surface,
-  // and the host validates the agent on every write.
+  // Preserve unknown agents and surfaces when editing an existing automation.
   agentId: z.string().min(1),
   surface: z.string().optional(),
   projectId: z.string(),

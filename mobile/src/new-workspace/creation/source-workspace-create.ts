@@ -43,6 +43,7 @@ export type CreateWorkspaceFromComposerArgs = {
   nameIsAutoManaged?: boolean
   note: string | undefined
   worktreeCreateIdempotency: WorktreeCreateIdempotencyProbe
+  chatOnly?: boolean
   agentLaunchSupported: WorktreeCreateAgentLaunch['supported']
   branchIntentSupported?: boolean | Promise<boolean>
   parent?: WorktreeCreateParent
@@ -161,7 +162,7 @@ async function createWorkItemWorkspace(
     baseName: String(params.name),
     worktreeCreateIdempotency: args.worktreeCreateIdempotency,
     ...(params.branchNameOverride ? { maxAttempts: 1 } : {}),
-    ...(agentLaunch ? { agentLaunch } : {}),
+    ...(agentLaunch ? { agentLaunch, chatOnly: args.chatOnly } : {}),
     buildParams: (name) => ({ ...params, name })
   })
   if (!('error' in result) && result.structuredTabId && draftUrl) {
@@ -214,7 +215,7 @@ async function createBranchWorkspace(
       client,
       baseName,
       worktreeCreateIdempotency: args.worktreeCreateIdempotency,
-      ...(agentLaunch ? { agentLaunch } : {}),
+      ...(agentLaunch ? { agentLaunch, chatOnly: args.chatOnly } : {}),
       maxAttempts: 1,
       branchIntentSupported: args.branchIntentSupported,
       buildParams: (name) =>
@@ -243,7 +244,7 @@ async function createBranchWorkspace(
     baseName,
     worktreeCreateIdempotency: args.worktreeCreateIdempotency,
     branchIntentSupported: args.branchIntentSupported,
-    ...(agentLaunch ? { agentLaunch } : {}),
+    ...(agentLaunch ? { agentLaunch, chatOnly: args.chatOnly } : {}),
     buildParams: (candidate, attempt) => {
       const params: WorkspaceCreateParams = {
         repo: `id:${targetRepoId}`,
@@ -292,7 +293,7 @@ async function createNewBranchWorkspace(
     client,
     baseName: selection.branchName,
     worktreeCreateIdempotency: args.worktreeCreateIdempotency,
-    ...(agentLaunch ? { agentLaunch } : {}),
+    ...(agentLaunch ? { agentLaunch, chatOnly: args.chatOnly } : {}),
     buildParams: (candidate) => {
       const params: WorkspaceCreateParams = {
         repo: `id:${targetRepoId}`,

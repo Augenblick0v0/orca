@@ -1,3 +1,5 @@
+import { readChatOnlyAgents } from '../session/agent-launch/mobile-chat-only-agents'
+import { AUTOMATION_SURFACE_RUNTIME_CAPABILITY } from '../../../src/shared/automations/automation-runtime-capabilities'
 import * as z from 'zod'
 import {
   AUTOMATION_AGENT_VERIFICATION_UNAVAILABLE,
@@ -205,7 +207,13 @@ export async function loadAutomationAgents(
     const detected = refresh
       ? preflightRefreshAgentsRead.interpret(detectedReply)
       : preflightDetectAgentsRead.interpret(detectedReply)
-    return buildMobileNewTabAgentOptions(settings, detected)
+    const chatOnly = capabilities.includes(AUTOMATION_SURFACE_RUNTIME_CAPABILITY)
+      ? await readChatOnlyAgents(client, params ?? {}, detected, capabilities)
+      : new Set<string>()
+    requireCurrent()
+    return buildMobileNewTabAgentOptions(settings, [...detected, ...chatOnly]).map((option) =>
+      chatOnly.has(option.agent) ? { ...option, chatOnly: true } : option
+    )
   } finally {
     if (pending.get(key) === token) {
       pending.delete(key)

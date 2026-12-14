@@ -19,6 +19,9 @@ import type { TuiAgent } from '../../../../src/shared/agent-launch/catalog/tui-a
 import type { RpcSendParams } from '../../../../src/shared/rpc-contract/rpc-send-params'
 import type { WorkspaceCreateParams } from '../../new-workspace/creation/workspace-create-params'
 
+export const AGENT_LAUNCH_UPDATE_REQUIRED_MESSAGE =
+  'Update Orca on this host to start an agent from your phone.'
+
 // False identifies older hosts without agent.launch.
 export type AgentLaunchSupport = {
   replay: boolean

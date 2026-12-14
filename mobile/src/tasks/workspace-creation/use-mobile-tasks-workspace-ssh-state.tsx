@@ -1,3 +1,4 @@
+import { readChatOnlyAgents } from '../../session/agent-launch/mobile-chat-only-agents'
 import { translate } from '../../i18n/mobile-i18n'
 import type { WorkspaceSparseActionsModel } from './use-mobile-tasks-workspace-sparse-actions'
 import { taskRepoClient } from '../repositories/task-repo-host-routing'
@@ -7,7 +8,7 @@ import {
   pickWorkspaceAgent,
   resolveWorkspaceAgentSelection
 } from '../../new-workspace/creation/workspace-agent-selection'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type {
   RepoSummary,
   SetupDecision,
@@ -22,6 +23,7 @@ import {
 } from '../../new-workspace/creation/mobile-workspace-source-operations'
 
 export function useMobileTasksWorkspaceSshState(model: WorkspaceSparseActionsModel) {
+  const [workspaceChatOnly, setWorkspaceChatOnly] = useState<Set<string>>()
   const {
     client,
     runtimeTaskSettings,
@@ -115,6 +117,7 @@ export function useMobileTasksWorkspaceSshState(model: WorkspaceSparseActionsMod
   )
 
   useEffect(() => {
+    setWorkspaceChatOnly(undefined)
     if (!tasksSupported || !workspaceCreateDraft || !client || !workspaceCreateTargetRepo) {
       setWorkspaceDetectedAgentIds(null)
       return
@@ -141,12 +144,26 @@ export function useMobileTasksWorkspaceSshState(model: WorkspaceSparseActionsMod
           })
         }
     void detection.reply
-      .then((reply) => {
+      .then(async (reply) => {
         if (stale) {
           return
         }
         const detected = detection.operation.interpret(reply)
-        setWorkspaceDetectedAgentIds(detected.accepted ? new Set(detected.value) : new Set())
+        const chatOnly =
+          !workspaceCreateTargetRepo.connectionId && detected.accepted
+            ? await readChatOnlyAgents(
+                repoClient,
+                { repoId: workspaceCreateTargetRepo.id },
+                detected.value
+              )
+            : new Set<string>()
+        if (stale) {
+          return
+        }
+        setWorkspaceChatOnly(chatOnly)
+        setWorkspaceDetectedAgentIds(
+          detected.accepted ? new Set([...detected.value, ...chatOnly]) : new Set()
+        )
       })
       .catch(() => {
         if (!stale) {
@@ -224,6 +241,7 @@ export function useMobileTasksWorkspaceSshState(model: WorkspaceSparseActionsMod
   )
   return {
     ...model,
+    workspaceChatOnly,
     connectWorkspaceSshRepo,
     ensureWorkspaceSshReady,
     workspaceAgentSelection,

@@ -211,6 +211,7 @@ function NewWorktreeModalContent(props: NewWorktreeModalProps) {
     setTrustedOrcaHooks: runtime.setTrustedOrcaHooks,
     getWorktreeCreateCutoverSupport: repoRuntime.getWorktreeCreateCutoverSupport,
     getBranchIntentSupport: repoRuntime.getBranchIntentSupport,
+    chatOnly: executionTarget.chatOnly,
     getAgentLaunchSupport: repoRuntime.getAgentLaunchSupport,
     transitionDrawer: navigation.transitionDrawer,
     setError,

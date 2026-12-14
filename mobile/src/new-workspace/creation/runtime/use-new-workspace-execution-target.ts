@@ -1,3 +1,4 @@
+import { readChatOnlyAgents } from '../../../session/agent-launch/mobile-chat-only-agents'
 import { useEffect, useState } from 'react'
 import { translate } from '../../../i18n/mobile-i18n'
 import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
@@ -18,6 +19,7 @@ type DetectedAgentIdsState = {
   connectionId: string | null
   repoId: string | null
   ids: Set<string>
+  chatOnly?: Set<string>
 }
 
 function fallbackSshState(
@@ -38,6 +40,7 @@ export function useNewWorkspaceExecutionTarget(args: {
 }): {
   sshGate: WorkspaceSshGate
   detectedAgentIds: Set<string> | null
+  chatOnly?: Set<string>
   connect: () => Promise<void>
 } {
   const { client, connectionId, visible, repoId = null, ready = true } = args
@@ -110,12 +113,17 @@ export function useNewWorkspaceExecutionTarget(args: {
                 ? localAgentDetectionRead.request(client, { repoId })
                 : localAgentDetectionRead.request(client))
             )
+        const chatOnly =
+          !stale && !connectionId && detected.accepted
+            ? await readChatOnlyAgents(client, repoId ? { repoId } : {}, detected.value)
+            : new Set<string>()
         if (!stale) {
           setDetectedAgentIdsState({
+            chatOnly,
             client,
             connectionId,
             repoId,
-            ids: detected.accepted ? new Set(detected.value) : new Set()
+            ids: detected.accepted ? new Set([...detected.value, ...chatOnly]) : new Set()
           })
         }
       } catch {
@@ -161,5 +169,10 @@ export function useNewWorkspaceExecutionTarget(args: {
     }
   }
 
-  return { sshGate, detectedAgentIds, connect }
+  return {
+    sshGate,
+    detectedAgentIds,
+    chatOnly: detectedAgentIds ? detectedAgentIdsState?.chatOnly : undefined,
+    connect
+  }
 }

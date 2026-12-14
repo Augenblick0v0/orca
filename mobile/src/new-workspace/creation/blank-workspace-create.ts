@@ -21,6 +21,7 @@ export async function createBlankWorkspace(args: {
   // Only generated creature names may be permanently retired by the host.
   nameWasGenerated: boolean
   worktreeCreateIdempotency: WorktreeCreateIdempotencyProbe
+  chatOnly?: boolean
   agentLaunchSupported: WorktreeCreateAgentLaunch['supported']
   parent?: WorktreeCreateParent
 }): Promise<WorktreeCreateResult> {
@@ -34,7 +35,7 @@ export async function createBlankWorkspace(args: {
     parent: args.parent,
     approvedSetupHash: args.approvedSetupHash,
     worktreeCreateIdempotency: args.worktreeCreateIdempotency,
-    ...(agentLaunch ? { agentLaunch } : {}),
+    ...(agentLaunch ? { agentLaunch, chatOnly: args.chatOnly } : {}),
     buildParams: (name) => {
       const params: WorkspaceCreateParams = {
         repo: `id:${args.repoId}`,

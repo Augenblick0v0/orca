@@ -63,6 +63,7 @@ export function useMobileTasksWorkspaceCreateActions(model: WorkspaceSshStateMod
     taskStateHydrated,
     tasksSupported,
     trustedOrcaHooks,
+    workspaceChatOnly,
     workspaceDetectedAgentIds,
     workspaceLastAutoName
   } = model
@@ -307,6 +308,7 @@ export function useMobileTasksWorkspaceCreateActions(model: WorkspaceSshStateMod
             : undefined
         const created = await createWorktreeWithNameRetry({
           client: targetClient,
+          chatOnly: !targetRepo.connectionId && workspaceChatOnly?.has(selectedAgent),
           baseName: String(params.name),
           worktreeCreateIdempotency,
           approvedSetupHash: approvedSetup?.approvedSetupHash,
@@ -383,6 +385,7 @@ export function useMobileTasksWorkspaceCreateActions(model: WorkspaceSshStateMod
       taskStateHydrated,
       tasksSupported,
       trustedOrcaHooks,
+      workspaceChatOnly,
       workspaceDetectedAgentIds,
       workspaceLastAutoName
     ]

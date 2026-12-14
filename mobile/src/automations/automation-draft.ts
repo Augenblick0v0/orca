@@ -3,10 +3,10 @@ import { assertAutomationExtraAgentArgs } from '../../../src/shared/automations/
 import { isTuiAgent } from '../../../src/shared/agent-launch/catalog/tui-agent-config'
 import type { RpcSendParams } from '../../../src/shared/rpc-contract/rpc-send-params'
 import type { MobileAutomation } from './automation-reply-schema'
-import type { AutomationTargets } from './automation-target-inventory'
 import { AutomationDraftValidationError } from './automation-error'
 import { automationSetupRedecided } from './automation-setup-redecision'
 import {
+  type AutomationTargets,
   automationTargetContext,
   automationTargetDestination,
   automationSetupKey,
@@ -81,10 +81,8 @@ export function automationDraftChanged(original: AutomationDraft, draft: Automat
 // The host checks arguments for an agent or surface this build doesn't know.
 function assertKnownExtraAgentArgs(draft: AutomationDraft): void {
   const { agentId, surface } = draft
-  if (
-    isTuiAgent(agentId) &&
-    (surface === undefined || surface === 'chat' || surface === 'terminal')
-  ) {
+  const known = surface === undefined || surface === 'chat' || surface === 'terminal'
+  if (isTuiAgent(agentId) && known) {
     assertAutomationExtraAgentArgs({ ...draft, agentId, surface })
   }
 }
@@ -109,6 +107,7 @@ export function validateAutomationDraft(
   if (
     !saved ||
     draft.agentId !== saved.agentId ||
+    draft.surface !== saved.surface ||
     draft.extraAgentArgs !== (saved.extraAgentArgs ?? '') ||
     draft.reuseSession !== (saved.reuseSession ?? false)
   ) {
@@ -180,6 +179,7 @@ function editableFields(draft: AutomationDraft): UpdateFields {
     name: draft.name.trim(),
     prompt: draft.prompt.trim(),
     // A saved agent this build doesn't know is never written back.
+    ...(draft.surface === 'chat' ? { surface: 'chat' as const } : {}),
     ...(isTuiAgent(draft.agentId) ? { agentId: draft.agentId } : {}),
     rrule: draft.rrule,
     timezone: draft.timezone,

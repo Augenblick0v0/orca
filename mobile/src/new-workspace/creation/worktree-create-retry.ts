@@ -18,6 +18,7 @@ import {
   isRetryableWorktreeCreateConflict
 } from '../../../../src/shared/new-workspace/worktree-create-retry-policy'
 import {
+  AGENT_LAUNCH_UPDATE_REQUIRED_MESSAGE,
   agentLaunchCreateParams,
   isAgentLaunchUnsupportedRefusal,
   readAgentLaunchCreateOutcome,
@@ -68,6 +69,7 @@ export type CreateWorktreeWithNameRetryArgs = {
   buildParams: (name: string, attempt: number) => WorkspaceCreateParams
   worktreeCreateIdempotency: WorktreeCreateIdempotencyProbe
   branchIntentSupported?: boolean | Promise<boolean>
+  chatOnly?: boolean
   agentLaunch?: WorktreeCreateAgentLaunch
   maxAttempts?: number
   /** The workspace the new worktree is attached to, on every attempt. */
@@ -86,6 +88,9 @@ export async function createWorktreeWithNameRetry(
   const worktreeCreateIdempotency = await args.worktreeCreateIdempotency
   // Fix the launch route before creating so collision retries cannot change methods.
   let launch = await resolveAgentLaunchRoute(args.agentLaunch, args.approvedSetupHash)
+  if (args.chatOnly && !launch) {
+    return { error: AGENT_LAUNCH_UPDATE_REQUIRED_MESSAGE }
+  }
   const maxAttempts = args.maxAttempts ?? CLIENT_WORKTREE_CREATE_MAX_ATTEMPTS
   const mintMutationId = args.mintMutationId ?? defaultWorktreeCreateMutationId
   const mintLaunchOperationId = args.mintLaunchOperationId ?? structuredSessionOperationId
@@ -119,12 +124,14 @@ export async function createWorktreeWithNameRetry(
       launch?.prompt,
       launchOperationId,
       params,
-      worktreeCreateIdempotency
+      worktreeCreateIdempotency,
+      args.chatOnly
     )
     let response = sent.response
     let replayed = sent.replayed
     if (
       !response.ok &&
+      !args.chatOnly &&
       !sent.replayed &&
       launch &&
       (launchOperationId
@@ -264,7 +271,8 @@ function sendWorktreeCreateResilient(
   launchPrompt: AgentLaunchPrompt | undefined,
   launchOperationId: string | null,
   params: WorkspaceCreateParams,
-  worktreeCreateIdempotency: WorktreeCreateIdempotencySupport | false
+  worktreeCreateIdempotency: WorktreeCreateIdempotencySupport | false,
+  chatOnly?: boolean
 ): Promise<{ response: RpcResponse; replayed: boolean }> {
   // Only the selected method's receipt can authorize replay after an ambiguous delivery.
   const replay: AmbiguousDeliveryReplay | null = launchAgent
@@ -283,13 +291,17 @@ function sendWorktreeCreateResilient(
               client,
               {
                 ...agentLaunchCreateParams(launchAgent, params, null, launchPrompt),
+                ...(chatOnly ? { surface: 'chat' as const } : {}),
                 operationId: launchOperationId
               },
               { timeoutMs: WORKTREE_CREATE_TIMEOUT_MS }
             )
           : agentLaunchRun.request(
               client,
-              agentLaunchCreateParams(launchAgent, params, launchOperationId, launchPrompt),
+              {
+                ...agentLaunchCreateParams(launchAgent, params, launchOperationId, launchPrompt),
+                ...(chatOnly ? { surface: 'chat' as const } : {})
+              },
               { timeoutMs: WORKTREE_CREATE_TIMEOUT_MS }
             )
         : worktreeCreateRun.request(

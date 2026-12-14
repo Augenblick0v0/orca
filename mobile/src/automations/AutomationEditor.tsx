@@ -26,13 +26,12 @@ import {
   type AutomationTargets
 } from './automation-target-inventory'
 import {
-  automationDraftEdits,
   newAutomationDraft,
   validateAutomationDraft,
   type AutomationDraft
 } from './automation-draft'
 import {
-  SECTION_FIELDS,
+  visibleEditorSection,
   useAutomationEditorDraft,
   type AutomationEditorSection
 } from './use-automation-editor-draft'
@@ -73,15 +72,7 @@ export function AutomationEditor(props: {
   const { present } = props
   const form = useAutomationEditorDraft(props.draftKey, props.current, props.initialDraft)
   const { draft, setDraft, original } = form
-  // Unsaved edits restored from outside the row's section open the whole editor, so none hide.
-  const requested = props.section
-  const section =
-    requested &&
-    Object.keys(automationDraftEdits(original.current, draft) ?? {}).every(
-      (field) => field.endsWith('Edited') || SECTION_FIELDS[requested].includes(field)
-    )
-      ? requested
-      : undefined
+  const section = visibleEditorSection(props.section, original.current, draft)
   const leave = useAutomationLeaveGuard(draft, original, props.leaveGuard, form.discard, present)
   const selectTargetDraft = useAutomationTargetDrafts()
   const pager = useOptionPager<'advanced'>()
@@ -208,14 +199,20 @@ export function AutomationEditor(props: {
     (draft.workspaceMode !== 'existing' || draft.workspaceId !== '') &&
     (props.current !== undefined || setup !== undefined)
   function submit() {
-    const validation = validateAutomationDraft(draft, 3, props.current)
+    const selected = agents.find((option) => option.agent === draft.agentId)
+    const submitted =
+      selected?.chatOnly &&
+      (!props.current || props.current.agentId !== draft.agentId || draft.targetEdited)
+        ? { ...draft, surface: 'chat' as const }
+        : draft
+    const validation = validateAutomationDraft(submitted, 3, props.current)
     if (validation) {
       triggerError()
       setError(validation)
       return
     }
     if (targets) {
-      props.onSave(draft, original.current, targets)
+      props.onSave(submitted, original.current, targets)
     }
   }
 

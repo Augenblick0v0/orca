@@ -50,3 +50,17 @@ export function useAutomationEditorDraft(
     discard: () => discardAutomationEditorDraft(draftKey)
   }
 }
+
+export function visibleEditorSection(
+  requested: AutomationEditorSection | undefined,
+  original: AutomationDraft,
+  draft: AutomationDraft
+) {
+  // Open the whole editor if restored edits would otherwise be hidden.
+  return requested &&
+    Object.keys(automationDraftEdits(original, draft) ?? {}).every(
+      (field) => field.endsWith('Edited') || SECTION_FIELDS[requested].includes(field)
+    )
+    ? requested
+    : undefined
+}
